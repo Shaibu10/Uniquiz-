@@ -18,7 +18,7 @@ export function PrintView({ payload }: PrintViewProps) {
         <div className="max-w-3xl mx-auto space-y-6">
           <div className="text-center border-b border-gray-200 pb-4">
             <p className="text-[11px] font-semibold uppercase tracking-widest text-emerald-700">
-              Quiz Home · Learning Analytics
+              Uni Quiz Space · Learning Analytics
             </p>
             <h1 className="text-2xl font-bold mt-1">Leaderboard: {payload.title}</h1>
             <p className="text-sm text-gray-500 mt-1">
@@ -77,7 +77,7 @@ export function PrintView({ payload }: PrintViewProps) {
       <div className="max-w-3xl mx-auto space-y-6">
         <div className="text-center border-b-2 border-gray-200 pb-4">
           <p className="text-[11px] font-semibold uppercase tracking-widest text-emerald-700">
-            Quiz Home · Learning Analytics
+            Uni Quiz Space · Learning Analytics
           </p>
           <h1 className="text-2xl font-bold mt-1">Student Quiz Evaluation Report</h1>
         </div>

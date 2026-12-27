@@ -47,7 +47,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
                 Something went wrong
               </h2>
               <p className="text-slate-500 text-sm leading-relaxed">
-                Quiz Home ran into an unexpected problem. Reloading usually resolves it.
+                Uni Quiz Space ran into an unexpected problem. Reloading usually resolves it.
               </p>
             </div>
             <div className="bg-slate-50 border border-slate-200 p-4 rounded-xl overflow-auto max-h-32 text-xs font-mono text-slate-600 break-words">

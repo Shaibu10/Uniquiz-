@@ -665,12 +665,12 @@ function QuizApp() {
     const accuracy = Math.round((score / currentQuiz.questions.length) * 100);
     const timeString = formatTime(timeTaken);
     const shareUrl = `${window.location.origin}/?quiz=${encodeURIComponent(currentQuiz.id)}`;
-    const shareText = `I scored ${score}/${currentQuiz.questions.length} (${accuracy}% accuracy) in "${currentQuiz.title}" on Quiz Home in ${timeString}! Can you beat my score?`;
+    const shareText = `I scored ${score}/${currentQuiz.questions.length} (${accuracy}% accuracy) in "${currentQuiz.title}" on Uni Quiz Space in ${timeString}! Can you beat my score?`;
 
     if (typeof navigator.share === 'function') {
       try {
         await navigator.share({
-          title: `Quiz Home - ${currentQuiz.title}`,
+          title: `Uni Quiz Space - ${currentQuiz.title}`,
           text: shareText,
           url: shareUrl,
         });
@@ -732,7 +732,7 @@ function QuizApp() {
           animate={{ rotate: 360 }}
           transition={{ repeat: Infinity, duration: 1, ease: 'linear' }}
           className="w-7 h-7 border-[3px] border-emerald-600 border-t-transparent rounded-full"
-          aria-label="Loading Quiz Home"
+          aria-label="Loading Uni Quiz Space"
         />
       </div>
     );
@@ -770,7 +770,7 @@ function QuizApp() {
                 <BookOpen className="text-white w-4 h-4" />
               </span>
               <span className="font-display font-medium tracking-tight text-xl text-slate-900 leading-none whitespace-nowrap">
-                Quiz Home
+                Uni Quiz Space
               </span>
             </button>
 
@@ -945,7 +945,7 @@ function QuizApp() {
                         <div className="space-y-4">
                           <h1 className="font-display text-4xl sm:text-5xl font-medium tracking-tight leading-[1.08] text-slate-900 text-balance">
                             Master any subject at{' '}
-                            <span className="italic text-emerald-700">Quiz Home</span>
+                            <span className="italic text-emerald-700">Uni Quiz Space</span>
                           </h1>
                           <p className="text-slate-600 text-base sm:text-lg max-w-xl leading-relaxed">
                             A focused learning platform to test your knowledge across topics, track
@@ -971,7 +971,7 @@ function QuizApp() {
                             ) : (
                               <Share2 className="w-4 h-4 text-slate-500" />
                             )}
-                            <span>{showShareCopied ? 'Link copied' : 'Share Quiz Home'}</span>
+                            <span>{showShareCopied ? 'Link copied' : 'Share Uni Quiz Space'}</span>
                           </button>
                         </div>
 
@@ -996,7 +996,7 @@ function QuizApp() {
                               <div className="w-12 h-12 rounded-xl bg-emerald-600/10 flex items-center justify-center mb-3">
                                 <BookOpen className="w-6 h-6 text-emerald-700" />
                               </div>
-                              <p className="font-display text-lg text-slate-800">Quiz Home</p>
+                              <p className="font-display text-lg text-slate-800">Uni Quiz Space</p>
                               <p className="text-xs text-slate-500 mt-1">
                                 Focused assessment &amp; study
                               </p>
@@ -1500,8 +1500,8 @@ function QuizApp() {
         </main>
 
         <footer className="max-w-5xl mx-auto px-5 sm:px-8 py-8 border-t border-slate-200/80 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
-          <p className="font-medium text-slate-700">Quiz Home · Universal Learning Platform</p>
-          <p>© 2026 Quiz Home. All rights reserved.</p>
+          <p className="font-medium text-slate-700">Uni Quiz Space · Universal Learning Platform</p>
+          <p>© 2026 Uni Quiz Space. All rights reserved.</p>
         </footer>
 
         <AnimatePresence>
@@ -1539,7 +1539,7 @@ function QuizApp() {
                     <BookOpen className="text-emerald-700 w-5 h-5" />
                   </div>
                   <h2 className="font-display text-2xl font-medium tracking-tight text-slate-900">
-                    Welcome to Quiz Home
+                    Welcome to Uni Quiz Space
                   </h2>
                   <p className="text-slate-500 text-sm">
                     Sign in with Google to sync your progress across devices, or continue as a
