@@ -1,0 +1,121 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile and access control information (PII readable only by owner or admin)",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "photoURL": { "type": "string", "maxLength": 1000 },
+        "phoneNumber": { "type": "string", "maxLength": 50 },
+        "email": { "type": "string", "format": "email", "maxLength": 100 },
+        "role": { "type": "string", "enum": ["admin", "user"] },
+        "status": { "type": "string", "enum": ["active", "deactivated"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "createdAt"]
+    },
+    "Score": {
+      "title": "Score",
+      "description": "Compact public quiz score record for leaderboards (no answer keys stored here)",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "photoURL": { "type": "string", "maxLength": 1000 },
+        "quizId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "quizTitle": { "type": "string", "minLength": 1, "maxLength": 150 },
+        "category": { "type": "string", "maxLength": 80 },
+        "score": { "type": "integer" },
+        "totalQuestions": { "type": "integer" },
+        "accuracy": { "type": "number" },
+        "timeTaken": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "quizId", "quizTitle", "category", "score", "totalQuestions", "accuracy", "timeTaken", "createdAt"]
+    },
+    "ScoreReview": {
+      "title": "ScoreReview",
+      "description": "Private attempt breakdown containing submitted answers and question snapshot (owner or admin only)",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "quizId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "userAnswers": { "type": "array" },
+        "questions": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "quizId", "userAnswers", "questions", "createdAt"]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Quiz category metadata",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "requiresAccessCode": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "createdAt"]
+    },
+    "Quiz": {
+      "title": "Quiz",
+      "description": "Quiz definition managed by admins",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 150 },
+        "description": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "category": { "type": "string", "maxLength": 80 },
+        "session": { "type": "string", "maxLength": 20 },
+        "timeLimit": { "type": "integer" },
+        "questions": { "type": "array" },
+        "isActive": { "type": "boolean" },
+        "accessCode": { "type": "string", "maxLength": 64 },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "description", "timeLimit", "questions", "createdBy", "createdAt"]
+    },
+    "Settings": {
+      "title": "Settings",
+      "description": "Global application settings",
+      "type": "object",
+      "properties": {
+        "allowAccountCreation": { "type": "boolean" },
+        "allowQuizAccess": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      }
+    }
+  },
+  "firestore": {
+    "/settings/{settingId}": {
+      "schema": "Settings",
+      "description": "Global settings documents"
+    },
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profile documents (read restricted to owner and admin)"
+    },
+    "/scores/{scoreId}": {
+      "schema": "Score",
+      "description": "Compact public quiz score records for leaderboard"
+    },
+    "/scores/{scoreId}/review/{reviewId}": {
+      "schema": "ScoreReview",
+      "description": "Private quiz answer snapshots readable only by the attempt owner or admin"
+    },
+    "/quizzes/{quizId}": {
+      "schema": "Quiz",
+      "description": "Quiz documents"
+    },
+    "/categories/{categoryId}": {
+      "schema": "Category",
+      "description": "Quiz categories"
+    }
+  }
+}

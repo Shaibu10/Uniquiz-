@@ -1,0 +1,23 @@
+export const PRIMARY_ADMIN_EMAIL = 'shaibu5278@gmail.com';
+export const PRIMARY_ADMIN_UID = 'luQh0ymRQCW8ZPMJKT2m94nbN1f2';
+
+// Validation constants synchronized verbatim with firebase-blueprint.json and firestore.rules
+export const LIMITS = {
+  DISPLAY_NAME_MIN: 1,
+  DISPLAY_NAME_MAX: 100,
+  EMAIL_MAX: 100,
+  PHONE_MAX: 50,
+  PHOTO_URL_MAX: 1000,
+  CATEGORY_NAME_MIN: 1,
+  CATEGORY_NAME_MAX: 80,
+  QUIZ_TITLE_MIN: 1,
+  QUIZ_TITLE_MAX: 150,
+  QUIZ_DESCRIPTION_MAX: 1000,
+  ACCESS_CODE_MAX: 64,
+  MAX_QUESTIONS: 200,
+  QUESTION_TEXT_MAX: 1000,
+  MAX_TIME_LIMIT_SECONDS: 86400,
+  MIN_TIME_LIMIT_SECONDS: 30,
+  MAX_LIST_PAGE: 50,
+  BATCH_DELETE_SIZE: 500,
+} as const;

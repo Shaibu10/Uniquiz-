@@ -1,0 +1,228 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string &&
+             id.size() > 0 &&
+             id.size() <= 128 &&
+             id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isActive() {
+      return isAuthenticated() &&
+             (!exists(/databases/$(database)/documents/users/$(request.auth.uid)) ||
+              get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('status', 'active') != 'deactivated');
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+             ((request.auth.token.email == "shaibu5278@gmail.com" &&
+               request.auth.token.email_verified == true) ||
+              request.auth.uid == "luQh0ymRQCW8ZPMJKT2m94nbN1f2" ||
+              (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+               get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', 'user') == 'admin'));
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isValidEmail(email) {
+      return email is string &&
+             email.size() <= 100 &&
+             (email.size() == 0 || email.matches("^[a-zA-Z0-9._%+\\-]+@[a-zA-Z0-9.\\-]+\\.[a-zA-Z]{2,}$"));
+    }
+
+    function isValidUser(data) {
+      return (!('uid' in data) || (data.uid is string && data.uid.size() > 0 && data.uid.size() <= 128)) &&
+             (!('displayName' in data) || (data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100)) &&
+             (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 1000)) &&
+             (!('phoneNumber' in data) || (data.phoneNumber is string && data.phoneNumber.size() <= 50)) &&
+             (!('email' in data) || isValidEmail(data.email)) &&
+             (!('role' in data) || (data.role in ['admin', 'user'])) &&
+             (!('status' in data) || (data.status in ['active', 'deactivated'])) &&
+             (!('updatedAt' in data) || (data.updatedAt is timestamp || data.updatedAt is string)) &&
+             (!('createdAt' in data) || (data.createdAt is timestamp || data.createdAt is string));
+    }
+
+    function isValidScore(data) {
+      return data.uid is string && data.uid == request.auth.uid &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+             (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 1000)) &&
+             data.quizId is string && data.quizId.size() >= 1 && data.quizId.size() <= 128 &&
+             data.quizTitle is string && data.quizTitle.size() >= 1 && data.quizTitle.size() <= 150 &&
+             data.category is string && data.category.size() <= 80 &&
+             data.score is int && data.score >= 0 && data.score <= data.totalQuestions &&
+             data.totalQuestions is int && data.totalQuestions > 0 && data.totalQuestions <= 200 &&
+             data.accuracy is number && data.accuracy >= 0 && data.accuracy <= 100 &&
+             data.timeTaken is int && data.timeTaken >= 0 && data.timeTaken <= 86400 &&
+             data.createdAt is timestamp && data.createdAt == request.time;
+    }
+
+    function isValidScoreReview(data) {
+      return data.uid is string && data.uid == request.auth.uid &&
+             data.quizId is string && data.quizId.size() >= 1 && data.quizId.size() <= 128 &&
+             data.userAnswers is list && data.userAnswers.size() <= 200 &&
+             data.questions is list && data.questions.size() > 0 && data.questions.size() <= 200 &&
+             data.createdAt is timestamp && data.createdAt == request.time;
+    }
+
+    function isValidQuiz(data) {
+      return (!('id' in data) || (data.id is string && data.id.size() >= 1 && data.id.size() <= 128)) &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 150 &&
+             data.description is string && data.description.size() <= 1000 &&
+             (!('category' in data) || (data.category is string && data.category.size() <= 80)) &&
+             (!('session' in data) || (data.session is string && data.session.size() <= 20) || (data.session is int)) &&
+             data.timeLimit is int && data.timeLimit >= 30 && data.timeLimit <= 86400 &&
+             data.questions is list && data.questions.size() > 0 && data.questions.size() <= 200 &&
+             data.questions[0] is map &&
+             (!('isActive' in data) || data.isActive is bool) &&
+             (!('accessCode' in data) || (data.accessCode is string && data.accessCode.size() <= 64)) &&
+             (!('createdBy' in data) || (data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128)) &&
+             (!('createdAt' in data) || data.createdAt is timestamp) &&
+             (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    function isValidCategory(data) {
+      return data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+             (!('requiresAccessCode' in data) || data.requiresAccessCode is bool) &&
+             (!('createdAt' in data) || data.createdAt is timestamp) &&
+             (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    function isValidSettings(data) {
+      return (!('allowAccountCreation' in data) || data.allowAccountCreation is bool) &&
+             (!('allowQuizAccess' in data) || data.allowQuizAccess is bool) &&
+             (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    // Users: strict PII isolation and role/status tamper protection
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) &&
+                      isOwner(userId) &&
+                      isValidUser(request.resource.data) &&
+                      request.resource.data.keys().hasAll(['uid', 'displayName', 'createdAt']) &&
+                      request.resource.data.keys().hasOnly(['uid', 'displayName', 'photoURL', 'phoneNumber', 'email', 'role', 'status', 'createdAt', 'updatedAt']) &&
+                      request.resource.data.uid == userId &&
+                      request.resource.data.get('role', 'user') == 'user' &&
+                      request.resource.data.get('status', 'active') == 'active';
+      allow update: if isValidId(userId) &&
+                      isValidUser(request.resource.data) &&
+                      request.resource.data.uid == resource.data.uid &&
+                      (
+                        (isAdmin() &&
+                         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'photoURL', 'phoneNumber', 'email', 'role', 'status', 'updatedAt'])) ||
+                        (isOwner(userId) &&
+                         isActive() &&
+                         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'photoURL', 'phoneNumber', 'email', 'updatedAt']) &&
+                         request.resource.data.get('role', 'user') == resource.data.get('role', 'user') &&
+                         request.resource.data.get('status', 'active') == resource.data.get('status', 'active'))
+                      );
+      allow delete: if isValidId(userId) &&
+                      isAdmin() &&
+                      userId != "luQh0ymRQCW8ZPMJKT2m94nbN1f2";
+    }
+
+    // Scores: compact public leaderboard records (immutable once written, no answer arrays)
+    match /scores/{scoreId} {
+      allow get: if isValidId(scoreId);
+      allow list: if true;
+      allow create: if isValidId(scoreId) &&
+                      isActive() &&
+                      isValidScore(request.resource.data) &&
+                      request.resource.data.keys().hasAll(['uid', 'displayName', 'quizId', 'quizTitle', 'category', 'score', 'totalQuestions', 'accuracy', 'timeTaken', 'createdAt']) &&
+                      request.resource.data.keys().hasOnly(['uid', 'displayName', 'photoURL', 'quizId', 'quizTitle', 'category', 'score', 'totalQuestions', 'accuracy', 'timeTaken', 'createdAt']);
+      allow update: if false;
+      allow delete: if isValidId(scoreId) && isAdmin();
+
+      // Private review snapshots: atomically paired with parent score, readable only by owner or admin
+      match /review/{reviewId} {
+        allow get: if isValidId(scoreId) &&
+                     isValidId(reviewId) &&
+                     (isAdmin() ||
+                      (isAuthenticated() &&
+                       exists(/databases/$(database)/documents/scores/$(scoreId)) &&
+                       get(/databases/$(database)/documents/scores/$(scoreId)).data.uid == request.auth.uid));
+        allow list: if isAdmin();
+        allow create: if isValidId(scoreId) &&
+                        reviewId == 'data' &&
+                        isActive() &&
+                        isValidScoreReview(request.resource.data) &&
+                        request.resource.data.keys().hasAll(['uid', 'quizId', 'userAnswers', 'questions', 'createdAt']) &&
+                        request.resource.data.keys().hasOnly(['uid', 'quizId', 'userAnswers', 'questions', 'createdAt']) &&
+                        existsAfter(/databases/$(database)/documents/scores/$(scoreId)) &&
+                        getAfter(/databases/$(database)/documents/scores/$(scoreId)).data.uid == request.auth.uid &&
+                        getAfter(/databases/$(database)/documents/scores/$(scoreId)).data.quizId == request.resource.data.quizId &&
+                        getAfter(/databases/$(database)/documents/scores/$(scoreId)).data.totalQuestions == request.resource.data.questions.size();
+        allow update: if false;
+        allow delete: if isValidId(scoreId) && isValidId(reviewId) && isAdmin();
+      }
+    }
+
+    // Quizzes: public read for client-side play, admin-only mutations with strict schema validation
+    match /quizzes/{quizId} {
+      allow get: if isValidId(quizId);
+      allow list: if true;
+      allow create: if isValidId(quizId) &&
+                      isAdmin() &&
+                      isValidQuiz(request.resource.data) &&
+                      request.resource.data.keys().hasAll(['id', 'title', 'description', 'timeLimit', 'questions', 'createdBy', 'createdAt']) &&
+                      request.resource.data.keys().hasOnly(['id', 'title', 'description', 'category', 'session', 'timeLimit', 'questions', 'isActive', 'accessCode', 'createdBy', 'createdAt', 'updatedAt']) &&
+                      request.resource.data.createdBy == request.auth.uid;
+      allow update: if isValidId(quizId) &&
+                      isAdmin() &&
+                      isValidQuiz(request.resource.data) &&
+                      request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'description', 'category', 'session', 'timeLimit', 'questions', 'isActive', 'accessCode', 'updatedAt']);
+      allow delete: if isValidId(quizId) && isAdmin();
+    }
+
+    // Categories: public read, admin-only mutations with strict schema validation
+    match /categories/{categoryId} {
+      allow get: if isValidId(categoryId);
+      allow list: if true;
+      allow create: if isValidId(categoryId) &&
+                      isAdmin() &&
+                      isValidCategory(request.resource.data) &&
+                      request.resource.data.keys().hasAll(['name', 'createdAt']) &&
+                      request.resource.data.keys().hasOnly(['name', 'requiresAccessCode', 'createdAt', 'updatedAt']);
+      allow update: if isValidId(categoryId) &&
+                      isAdmin() &&
+                      isValidCategory(request.resource.data) &&
+                      request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'requiresAccessCode', 'updatedAt']);
+      allow delete: if isValidId(categoryId) && isAdmin();
+    }
+
+    // Global settings: single-document public read, admin-only mutations
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId);
+      allow list: if false;
+      allow create, update: if isValidId(settingId) &&
+                              isAdmin() &&
+                              isValidSettings(request.resource.data) &&
+                              request.resource.data.keys().hasOnly(['allowAccountCreation', 'allowQuizAccess', 'updatedAt']);
+      allow delete: if isValidId(settingId) && isAdmin();
+    }
+
+    // Health check document
+    match /test/connection {
+      allow get: if true;
+    }
+  }
+}
